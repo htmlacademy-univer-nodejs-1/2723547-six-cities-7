@@ -23,13 +23,6 @@ export const UpdateOfferMessages = {
   isPremium: {
     invalidFormat: 'isPremium must be a boolean',
   },
-  isFavorite: {
-    invalidFormat: 'isFavorite must be a boolean',
-  },
-  rating: {
-    minValue: 'min rating is 1',
-    maxValue: 'max rating is 5',
-  },
   type: {
     invalid: 'type must be apartment, house, room or hotel',
   },

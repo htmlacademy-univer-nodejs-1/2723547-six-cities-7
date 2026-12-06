@@ -12,12 +12,14 @@ import {
   ValidateObjectIdMiddleware
 } from '../../libs/rest/index.js';
 import { Logger } from '../../libs/logger/index.js';
-import { Component, City } from '../../types/index.js';
+import { Component } from '../../types/index.js';
+import { isAvailableCity } from '../../../guards/index.js';
 import { OfferService } from './offer-service.interface.js';
 import { CommentService } from '../comment/index.js';
 import { CommentRdo } from '../comment/index.js';
 import { fillDTO } from '../../helpers/index.js';
 import { OfferRdo } from './rdo/offer.rdo.js';
+import { OfferPreviewRdo } from './rdo/offer-preview.rdo.js';
 import { CreateOfferRequest } from './create-offer-request.type.js';
 import { UpdateOfferRequest } from './update-offer-request.type.js';
 import { CreateOfferDto } from './dto/create-offer.dto.js';
@@ -93,12 +95,19 @@ export class OfferController extends BaseController {
     { query, tokenPayload }: Request<RequestParams, RequestBody, unknown, { count?: string }>,
     res: Response,
   ): Promise<void> {
-    const parsedCount = Number.parseInt(query.count ?? '', 10);
+    const parsedCount = query.count === undefined
+      ? DEFAULT_OFFER_COUNT
+      : Number(query.count);
+
+    if (!Number.isInteger(parsedCount) || parsedCount < 1) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'count must be a positive integer', 'OfferController');
+    }
+
     const offers = await this.offerService.find(
-      Number.isNaN(parsedCount) ? DEFAULT_OFFER_COUNT : parsedCount,
+      parsedCount,
       tokenPayload?.id,
     );
-    const responseData = fillDTO(OfferRdo, offers);
+    const responseData = fillDTO(OfferPreviewRdo, offers);
     this.ok(res, responseData);
   }
 
@@ -151,8 +160,14 @@ export class OfferController extends BaseController {
     { params, tokenPayload }: Request<RequestParams, RequestBody, unknown>,
     res: Response,
   ): Promise<void> {
-    const offers = await this.offerService.findPremiumByCity(params.city as City, tokenPayload?.id);
-    const responseData = fillDTO(OfferRdo, offers);
+    const city = params.city;
+
+    if (typeof city !== 'string' || !isAvailableCity(city)) {
+      throw new HttpError(StatusCodes.NOT_FOUND, `City «${city}» is not supported`, 'OfferController');
+    }
+
+    const offers = await this.offerService.findPremiumByCity(city, tokenPayload?.id);
+    const responseData = fillDTO(OfferPreviewRdo, offers);
     this.ok(res, responseData);
   }
 

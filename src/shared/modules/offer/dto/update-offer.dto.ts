@@ -62,11 +62,6 @@ export class UpdateOfferDto {
   public isPremium?: boolean;
 
   @IsOptional()
-  @Min(1, { message: UpdateOfferMessages.rating.minValue })
-  @Max(5, { message: UpdateOfferMessages.rating.maxValue })
-  public rating?: number;
-
-  @IsOptional()
   @IsIn([...AVAILABLE_RENTAL_TYPES_SET], { message: UpdateOfferMessages.type.invalid })
   public type?: RentalType;
 

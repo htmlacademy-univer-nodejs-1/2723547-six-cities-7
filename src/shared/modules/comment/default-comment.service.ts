@@ -59,7 +59,7 @@ export class DefaultCommentService implements CommentService {
     await this.offerService.updateStatistics(
       offerId,
       statistics?.commentCount ?? 0,
-      statistics?.rating ?? 0,
+      statistics ? Math.round(statistics.rating * 10) / 10 : 0,
     );
   }
 }
