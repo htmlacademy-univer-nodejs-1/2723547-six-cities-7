@@ -24,8 +24,7 @@ export class ParseTokenMiddleware implements Middleware {
     const authorization = req.headers.authorization;
 
     if (!authorization) {
-      next();
-      return;
+      return next();
     }
 
     const match = /^Bearer\s+(\S+)$/i.exec(authorization);
@@ -34,16 +33,19 @@ export class ParseTokenMiddleware implements Middleware {
       return next(new HttpError(StatusCodes.UNAUTHORIZED, 'Invalid authorization header', 'ParseTokenMiddleware'));
     }
 
+    let payload: unknown;
+
     try {
-      const { payload } = await jwtVerify(match[1], new TextEncoder().encode(this.jwtSecret));
-
-      if (isTokenPayload(payload)) {
-        req.tokenPayload = payload;
-        return next();
-      }
-
+      ({ payload } = await jwtVerify(match[1], new TextEncoder().encode(this.jwtSecret)));
     } catch {
       return next(new HttpError(StatusCodes.UNAUTHORIZED, 'Invalid token', 'ParseTokenMiddleware'));
     }
+
+    if (!isTokenPayload(payload)) {
+      return next(new HttpError(StatusCodes.UNAUTHORIZED, 'Invalid token', 'ParseTokenMiddleware'));
+    }
+
+    req.tokenPayload = payload;
+    return next();
   }
 }

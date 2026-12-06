@@ -51,5 +51,8 @@ export class OfferRdo {
   public commentCount: number;
 
   @Expose()
+  public author: string;
+
+  @Expose()
   public location: Coordinates;
 }

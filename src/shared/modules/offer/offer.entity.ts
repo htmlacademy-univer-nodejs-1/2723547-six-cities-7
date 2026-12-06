@@ -5,10 +5,10 @@ import {
   AVAILABLE_CITIES_SET,
   AVAILABLE_RENTAL_TYPES_SET,
   City,
-  Coordinates,
   RentalType
 } from '../../types/index.js';
 import { UserEntity } from '../user/index.js';
+import { LocationEntity } from './location.entity.js';
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export interface OfferEntity extends defaultClasses.Base {}
@@ -70,8 +70,8 @@ export class OfferEntity extends defaultClasses.TimeStamps {
 
   public isFavorite!: boolean;
 
-  @prop({ required: true, type: () => Object })
-  public location!: Coordinates;
+  @prop({ required: true, type: () => LocationEntity })
+  public location!: LocationEntity;
 }
 
 export const OfferModel = getModelForClass(OfferEntity);

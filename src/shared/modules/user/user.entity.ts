@@ -2,6 +2,7 @@ import { defaultClasses, getModelForClass, modelOptions, prop } from '@typegoose
 import { User } from '../../types/index.js';
 import { createSHA256 } from '../../helpers/index.js';
 import { timingSafeEqual } from 'node:crypto';
+import { DEFAULT_AVATAR } from './user.constant.js';
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export interface UserEntity extends defaultClasses.Base {}
@@ -19,7 +20,7 @@ export class UserEntity extends defaultClasses.TimeStamps {
   @prop({ unique: true, required: true })
   public email!: string;
 
-  @prop({ required: false, default: '' })
+  @prop({ required: false, default: DEFAULT_AVATAR })
   public avatar!: string;
 
   @prop({ required: true, type: () => String })
@@ -33,7 +34,7 @@ export class UserEntity extends defaultClasses.TimeStamps {
 
     this.name = userData.name;
     this.email = userData.email;
-    this.avatar = userData.avatar;
+    this.avatar = userData.avatar || DEFAULT_AVATAR;
     this.type = userData.type;
   }
 
