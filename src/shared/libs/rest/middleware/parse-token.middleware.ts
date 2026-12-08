@@ -1,21 +1,11 @@
 import { NextFunction, Request, Response } from 'express';
 import { jwtVerify } from 'jose';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { StatusCodes } from 'http-status-codes';
 import { Middleware } from './middleware.interface.js';
 import { HttpError } from '../errors/index.js';
-import { TokenPayload } from '../../../modules/auth/index.js';
-
-function isTokenPayload(payload: unknown): payload is TokenPayload {
-  return (
-    typeof payload === 'object'
-    && payload !== null
-    && 'id' in payload
-    && typeof payload.id === 'string'
-    && /^[a-f\d]{24}$/i.test(payload.id)
-    && 'email' in payload
-    && typeof payload.email === 'string'
-  );
-}
+import { TokenPayloadDto } from '../../../modules/auth/index.js';
 
 export class ParseTokenMiddleware implements Middleware {
   constructor(private readonly jwtSecret: string) {}
@@ -41,11 +31,18 @@ export class ParseTokenMiddleware implements Middleware {
       return next(new HttpError(StatusCodes.UNAUTHORIZED, 'Invalid token', 'ParseTokenMiddleware'));
     }
 
-    if (!isTokenPayload(payload)) {
+    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
       return next(new HttpError(StatusCodes.UNAUTHORIZED, 'Invalid token', 'ParseTokenMiddleware'));
     }
 
-    req.tokenPayload = payload;
+    const tokenPayload = plainToInstance(TokenPayloadDto, payload);
+    const errors = await validate(tokenPayload, { whitelist: true });
+
+    if (errors.length > 0) {
+      return next(new HttpError(StatusCodes.UNAUTHORIZED, 'Invalid token', 'ParseTokenMiddleware'));
+    }
+
+    req.tokenPayload = tokenPayload;
     return next();
   }
 }
