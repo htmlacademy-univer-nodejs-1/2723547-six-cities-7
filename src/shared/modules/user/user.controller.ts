@@ -3,10 +3,10 @@ import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import {
   AnonymousRouteMiddleware,
+  AuthenticatedUserMiddleware,
   BaseController,
   HttpError,
   HttpMethod,
-  PrivateRouteMiddleware,
   ValidateDtoMiddleware,
   UploadFileMiddleware,
 } from '../../libs/rest/index.js';
@@ -22,7 +22,6 @@ import { CreateUserDto } from './dto/create-user.dto.js';
 import { LoginUserDto } from './dto/login-user.dto.js';
 import { AuthService } from '../auth/index.js';
 import { LoggedUserRdo } from './rdo/logged-user.rdo.js';
-import { getAuthenticatedUserId } from '../auth/index.js';
 
 @injectable()
 export class UserController extends BaseController {
@@ -54,14 +53,14 @@ export class UserController extends BaseController {
       path: '/login',
       method: HttpMethod.Get,
       handler: this.check,
-      middlewares: [new PrivateRouteMiddleware()],
+      middlewares: [new AuthenticatedUserMiddleware()],
     });
     this.addRoute({
       path: '/avatar',
       method: HttpMethod.Post,
       handler: this.uploadAvatar,
       middlewares: [
-        new PrivateRouteMiddleware(),
+        new AuthenticatedUserMiddleware(),
         new UploadFileMiddleware(this.configService.get('UPLOAD_DIRECTORY'), 'avatar'),
       ],
     });
@@ -95,10 +94,10 @@ export class UserController extends BaseController {
   }
 
   public async check(
-    { tokenPayload }: Request,
+    { authenticatedUserId }: Request,
     res: Response,
   ): Promise<void> {
-    const user = await this.userService.findById(getAuthenticatedUserId(tokenPayload));
+    const user = await this.userService.findById(authenticatedUserId);
 
     if (!user) {
       throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'UserController');
@@ -112,7 +111,7 @@ export class UserController extends BaseController {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Avatar image is required', 'UserController');
     }
 
-    const user = await this.userService.updateById(getAuthenticatedUserId(req.tokenPayload), {
+    const user = await this.userService.updateById(req.authenticatedUserId, {
       avatar: req.file.filename,
     });
 

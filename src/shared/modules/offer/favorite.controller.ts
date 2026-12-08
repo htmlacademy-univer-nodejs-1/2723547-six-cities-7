@@ -2,9 +2,9 @@ import { inject, injectable } from 'inversify';
 import { Request, Response } from 'express';
 import {
   BaseController,
+  AuthenticatedUserMiddleware,
   DocumentExistsMiddleware,
   HttpMethod,
-  PrivateRouteMiddleware,
   RequestBody,
   RequestParams,
   ValidateObjectIdMiddleware,
@@ -15,7 +15,6 @@ import { OfferService } from './offer-service.interface.js';
 import { fillDTO } from '../../helpers/index.js';
 import { OfferRdo } from './rdo/offer.rdo.js';
 import { OfferPreviewRdo } from './rdo/offer-preview.rdo.js';
-import { getAuthenticatedUserId } from '../auth/index.js';
 
 @injectable()
 export class FavoriteController extends BaseController {
@@ -30,14 +29,14 @@ export class FavoriteController extends BaseController {
       path: '/',
       method: HttpMethod.Get,
       handler: this.index,
-      middlewares: [new PrivateRouteMiddleware()],
+      middlewares: [new AuthenticatedUserMiddleware()],
     });
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Post,
       handler: this.create,
       middlewares: [
-        new PrivateRouteMiddleware(),
+        new AuthenticatedUserMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ],
@@ -47,7 +46,7 @@ export class FavoriteController extends BaseController {
       method: HttpMethod.Delete,
       handler: this.delete,
       middlewares: [
-        new PrivateRouteMiddleware(),
+        new AuthenticatedUserMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ],
@@ -55,21 +54,21 @@ export class FavoriteController extends BaseController {
   }
 
   public async index(
-    { tokenPayload }: Request,
+    { authenticatedUserId }: Request,
     res: Response,
   ): Promise<void> {
-    const offers = await this.offerService.findFavorites(getAuthenticatedUserId(tokenPayload));
+    const offers = await this.offerService.findFavorites(authenticatedUserId);
     const responseData = fillDTO(OfferPreviewRdo, offers);
     this.ok(res, responseData);
   }
 
   public async create(
-    { params, tokenPayload }: Request<RequestParams, RequestBody, unknown>,
+    { params, authenticatedUserId }: Request<RequestParams, RequestBody, unknown>,
     res: Response,
   ): Promise<void> {
     const offer = await this.offerService.updateFavoriteStatus(
       params.offerId as string,
-      getAuthenticatedUserId(tokenPayload),
+      authenticatedUserId,
       true,
     );
     const responseData = fillDTO(OfferRdo, offer);
@@ -77,12 +76,12 @@ export class FavoriteController extends BaseController {
   }
 
   public async delete(
-    { params, tokenPayload }: Request<RequestParams, RequestBody, unknown>,
+    { params, authenticatedUserId }: Request<RequestParams, RequestBody, unknown>,
     res: Response,
   ): Promise<void> {
     const offer = await this.offerService.updateFavoriteStatus(
       params.offerId as string,
-      getAuthenticatedUserId(tokenPayload),
+      authenticatedUserId,
       false,
     );
     const responseData = fillDTO(OfferRdo, offer);
