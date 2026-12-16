@@ -3,9 +3,9 @@ import { Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import {
   BaseController,
+  AuthenticatedUserMiddleware,
   HttpError,
   HttpMethod,
-  PrivateRouteMiddleware,
   ValidateDtoMiddleware,
 } from '../../libs/rest/index.js';
 import { Logger } from '../../libs/logger/index.js';
@@ -16,7 +16,6 @@ import { fillDTO } from '../../helpers/index.js';
 import { CommentRdo } from './rdo/comment.rdo.js';
 import { CreateCommentRequest } from './types/create-comment-request.type.js';
 import { CreateCommentDto } from './dto/create-comment.dto.js';
-import { getAuthenticatedUserId } from '../auth/index.js';
 
 @injectable()
 export class CommentController extends BaseController {
@@ -33,14 +32,14 @@ export class CommentController extends BaseController {
       method: HttpMethod.Post,
       handler: this.create,
       middlewares: [
-        new PrivateRouteMiddleware(),
+        new AuthenticatedUserMiddleware(),
         new ValidateDtoMiddleware(CreateCommentDto),
       ],
     });
   }
 
   public async create(
-    { body, tokenPayload }: CreateCommentRequest,
+    { body, authenticatedUserId }: CreateCommentRequest,
     res: Response,
   ): Promise<void> {
     if (! await this.offerService.exists(body.offerId)) {
@@ -53,7 +52,7 @@ export class CommentController extends BaseController {
 
     const comment = await this.commentService.create({
       ...body,
-      userId: getAuthenticatedUserId(tokenPayload),
+      userId: authenticatedUserId,
     });
     const responseData = fillDTO(CommentRdo, comment);
     this.created(res, responseData);

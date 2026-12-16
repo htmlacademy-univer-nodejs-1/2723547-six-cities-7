@@ -2,10 +2,10 @@ import { inject, injectable } from 'inversify';
 import { Request, Response } from 'express';
 import {
   BaseController,
+  AuthenticatedUserMiddleware,
   DocumentExistsMiddleware,
   HttpError,
   HttpMethod,
-  PrivateRouteMiddleware,
   RequestBody,
   RequestParams,
   ValidateDtoMiddleware,
@@ -25,7 +25,6 @@ import { UpdateOfferRequest } from './update-offer-request.type.js';
 import { CreateOfferDto } from './dto/create-offer.dto.js';
 import { UpdateOfferDto } from './dto/update-offer.dto.js';
 import { StatusCodes } from 'http-status-codes';
-import { getAuthenticatedUserId } from '../auth/index.js';
 
 const DEFAULT_OFFER_COUNT = 60;
 
@@ -63,7 +62,7 @@ export class OfferController extends BaseController {
       method: HttpMethod.Post,
       handler: this.create,
       middlewares: [
-        new PrivateRouteMiddleware(),
+        new AuthenticatedUserMiddleware(),
         new ValidateDtoMiddleware(CreateOfferDto),
       ],
     });
@@ -72,7 +71,7 @@ export class OfferController extends BaseController {
       method: HttpMethod.Put,
       handler: this.update,
       middlewares: [
-        new PrivateRouteMiddleware(),
+        new AuthenticatedUserMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new ValidateDtoMiddleware(UpdateOfferDto),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
@@ -83,7 +82,7 @@ export class OfferController extends BaseController {
       method: HttpMethod.Delete,
       handler: this.delete,
       middlewares: [
-        new PrivateRouteMiddleware(),
+        new AuthenticatedUserMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new DocumentExistsMiddleware(this.offerService, 'Offer', 'offerId'),
       ],
@@ -121,10 +120,10 @@ export class OfferController extends BaseController {
   }
 
   public async create(
-    { body, tokenPayload }: CreateOfferRequest,
+    { body, authenticatedUserId }: CreateOfferRequest,
     res: Response,
   ): Promise<void> {
-    const userId = getAuthenticatedUserId(tokenPayload);
+    const userId = authenticatedUserId;
     const result = await this.offerService.create({
       ...body,
       author: userId,
@@ -135,11 +134,11 @@ export class OfferController extends BaseController {
   }
 
   public async update(
-    { params, body, tokenPayload }: UpdateOfferRequest,
+    { params, body, authenticatedUserId }: UpdateOfferRequest,
     res: Response,
   ): Promise<void> {
     const offerId = params.offerId as string;
-    const userId = getAuthenticatedUserId(tokenPayload);
+    const userId = authenticatedUserId;
     await this.ensureOfferOwner(offerId, userId);
     const offer = await this.offerService.updateById(offerId, body, userId);
     const responseData = fillDTO(OfferRdo, offer);
@@ -147,11 +146,11 @@ export class OfferController extends BaseController {
   }
 
   public async delete(
-    { params, tokenPayload }: Request<RequestParams, RequestBody, unknown>,
+    { params, authenticatedUserId }: Request<RequestParams, RequestBody, unknown>,
     res: Response,
   ): Promise<void> {
     const offerId = params.offerId as string;
-    await this.ensureOfferOwner(offerId, getAuthenticatedUserId(tokenPayload));
+    await this.ensureOfferOwner(offerId, authenticatedUserId);
     const offer = await this.offerService.deleteById(offerId);
     this.noContent(res, offer);
   }
